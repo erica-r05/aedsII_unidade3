@@ -28,7 +28,36 @@ public class TabelaHashAberto<K, V> implements IMapeamento<K, V> {
 	 */
 	@SuppressWarnings("unchecked")
 	public TabelaHashAberto(int capacidade) {
-		// TODO: Tarefa 2
+
+		if (capacidade < 1) {
+			throw new IllegalArgumentException("A capacidade da tabela hash não pode ser menor do que 1.");
+		}
+		this.capacidade = capacidade;
+		this.tabelaHash = (Entrada<K, V>[]) new Entrada[capacidade]; // todas as posições começam com null
+	}
+
+	/**
+	 * Procura a posição ocupada (e não removida) pela chave informada, seguindo a sequência de sondagem.
+	 * A sondagem para ao encontrar uma posição vazia (null) ou depois de examinar todas as posições.
+	 * @return a posição da chave na tabela, ou -1 caso ela não esteja na tabela.
+	 */
+	private int localizar(K chave) {
+
+		for (int tentativas = 0; tentativas < capacidade; tentativas++) {
+			int posicao = funcaoHash(chave, tentativas);
+			Entrada<K, V> entrada = tabelaHash[posicao];
+
+			if (entrada == null) {
+				return -1; // posição nunca usada: a chave não está adiante
+			}
+			if (!entrada.isRemovida()) {
+				comparacoes++;
+				if (entrada.getChave().equals(chave)) {
+					return posicao;
+				}
+			}
+		}
+		return -1;
 	}
 
 	/**
@@ -79,8 +108,41 @@ public class TabelaHashAberto<K, V> implements IMapeamento<K, V> {
 	 */
 	@Override
 	public int inserir(K chave, V item) {
-		// TODO: Tarefa 2
-		return -1;
+
+		iniciarMedicao();
+		try {
+			int primeiraLivre = -1;
+
+			for (int tentativas = 0; tentativas < capacidade; tentativas++) {
+				int posicao = funcaoHash(chave, tentativas);
+				Entrada<K, V> entrada = tabelaHash[posicao];
+
+				if (entrada == null) {
+					if (primeiraLivre == -1) {
+						primeiraLivre = posicao;
+					}
+					break; // posição vazia: a chave não existe mais adiante
+				}
+				if (entrada.isRemovida()) {
+					if (primeiraLivre == -1) {
+						primeiraLivre = posicao; // pode ser reaproveitada, mas a sondagem continua
+					}
+				} else {
+					comparacoes++;
+					if (entrada.getChave().equals(chave)) {
+						throw new IllegalArgumentException("O item já havia sido inserido anteriormente na tabela hash.");
+					}
+				}
+			}
+
+			if (primeiraLivre == -1) {
+				throw new IllegalStateException("A tabela hash está cheia.");
+			}
+			tabelaHash[primeiraLivre] = new Entrada<>(chave, item);
+			return primeiraLivre;
+		} finally {
+			finalizarMedicao();
+		}
 	}
 
 	/**
@@ -92,8 +154,17 @@ public class TabelaHashAberto<K, V> implements IMapeamento<K, V> {
 	 */
 	@Override
 	public V pesquisar(K chave) {
-		// TODO: Tarefa 2
-		return null;
+
+		iniciarMedicao();
+		try {
+			int posicao = localizar(chave);
+			if (posicao == -1) {
+				throw new NoSuchElementException("O item não foi localizado na tabela hash.");
+			}
+			return tabelaHash[posicao].getValor();
+		} finally {
+			finalizarMedicao();
+		}
 	}
 
 	/**
@@ -106,8 +177,18 @@ public class TabelaHashAberto<K, V> implements IMapeamento<K, V> {
 	 */
 	@Override
 	public V remover(K chave) {
-		// TODO: Tarefa 2
-		return null;
+
+		iniciarMedicao();
+		try {
+			int posicao = localizar(chave);
+			if (posicao == -1) {
+				throw new NoSuchElementException("O item a ser removido não foi localizado na tabela hash.");
+			}
+			tabelaHash[posicao].setRemovida(true); // remoção lógica
+			return tabelaHash[posicao].getValor();
+		} finally {
+			finalizarMedicao();
+		}
 	}
 
 	//#region Herança Object

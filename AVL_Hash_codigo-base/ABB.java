@@ -21,16 +21,16 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 	private long inicio;
 	private long termino;
 
-	/** TODO
+	/**
 	 * Construtor da classe. Cria uma árvore vazia que organiza os elementos pela
 	 * ordem natural das chaves. As chaves devem implementar Comparable.
 	 */
 	@SuppressWarnings("unchecked")
 	public ABB() {
-		
+		this((chave1, chave2) -> ((Comparable<K>) chave1).compareTo(chave2));
 	}
 
-	/** TODO
+	/**
 	 * Construtor da classe. Cria uma árvore vazia.
 	 * @param comparador o comparador a ser utilizado para organizar os elementos da árvore.
 	 */
@@ -39,7 +39,9 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 		if (comparador == null) {
 			throw new IllegalArgumentException("O comparador não pode ser nulo.");
 		}
-		
+		this.comparador = comparador;
+		this.raiz = null;
+		this.tamanho = 0;
 	}
 
 	/** @return true se a árvore estiver vazia; false, caso contrário. */
@@ -91,7 +93,7 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 		}
 	}
 
-	/** TODO
+	/**
 	 * Método recursivo responsável por localizar um item na árvore.
 	 * @param raizArvore raiz da árvore ou subárvore em que o item será procurado.
 	 * @param chave chave do item procurado.
@@ -99,17 +101,29 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 	 * @throws NoSuchElementException caso a chave não esteja na árvore.
 	 */
 	protected V pesquisar(No<K, V> raizArvore, K chave) {
-		return null;
+
+		if (raizArvore == null) {
+			throw new NoSuchElementException("O item não foi localizado na árvore!");
+		}
+
+		int comparacao = comparar(chave, raizArvore.getChave());
+
+		if (comparacao == 0) {
+			return raizArvore.getItem();
+		} else if (comparacao < 0) {
+			return pesquisar(raizArvore.getEsquerda(), chave);
+		} else {
+			return pesquisar(raizArvore.getDireita(), chave);
+		}
 	}
 	
 
-	// TODO
 	@Override
 	public int inserir(K chave, V item) {
 
 		iniciarMedicao();
 		try {
-			//chama inserir
+			raiz = inserir(raiz, chave, item);
 			tamanho++;
 			return tamanho;
 		} finally {
@@ -117,7 +131,7 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 		}
 	}
 
-	/** TODO
+	/**
 	 * Método recursivo responsável por adicionar um item à árvore.
 	 * @param raizArvore raiz da árvore ou subárvore em que o item será adicionado.
 	 * @param chave chave do item que deverá ser adicionado à árvore.
@@ -126,18 +140,30 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 	 * @throws IllegalArgumentException caso a chave já esteja na árvore.
 	 */
 	protected No<K, V> inserir(No<K, V> raizArvore, K chave, V item) {
-		return null;
+
+		if (raizArvore == null) {
+			return new No<>(chave, item);
+		}
+
+		int comparacao = comparar(chave, raizArvore.getChave());
+
+		if (comparacao == 0) {
+			throw new IllegalArgumentException("O item já foi inserido anteriormente na árvore.");
+		} else if (comparacao < 0) {
+			raizArvore.setEsquerda(inserir(raizArvore.getEsquerda(), chave, item));
+		} else {
+			raizArvore.setDireita(inserir(raizArvore.getDireita(), chave, item));
+		}
+		return raizArvore;
 	}
 
-	// TODO
 	@Override
 	public V remover(K chave) {
 
-		V itemRemovido = null;
 		iniciarMedicao();
 		try {
-			//itemRemovido = pesquisar(..)
-			
+			V itemRemovido = pesquisar(raiz, chave); // lança NoSuchElementException se não existir
+			raiz = remover(raiz, chave);
 			tamanho--;
 			return itemRemovido;
 		} finally {
@@ -145,7 +171,7 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 		}
 	}
 
-	/** TODO
+	/**
 	 * Método recursivo responsável por localizar um item na árvore e retirá-lo da árvore.
 	 * @param raizArvore raiz da árvore ou subárvore da qual o item será retirado.
 	 * @param chaveRemover chave do item que deverá ser localizado e removido da árvore.
@@ -153,10 +179,29 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 	 * @throws NoSuchElementException caso a chave não esteja na árvore.
 	 */
 	protected No<K, V> remover(No<K, V> raizArvore, K chaveRemover) {
-		return null;
+
+		if (raizArvore == null) {
+			throw new NoSuchElementException("O item a ser removido não foi localizado na árvore!");
+		}
+
+		int comparacao = comparar(chaveRemover, raizArvore.getChave());
+
+		if (comparacao < 0) {
+			raizArvore.setEsquerda(remover(raizArvore.getEsquerda(), chaveRemover));
+		} else if (comparacao > 0) {
+			raizArvore.setDireita(remover(raizArvore.getDireita(), chaveRemover));
+		} else if (raizArvore.getDireita() == null) {
+			return raizArvore.getEsquerda(); // sem filho direito: o esquerdo (ou null) assume o lugar
+		} else if (raizArvore.getEsquerda() == null) {
+			return raizArvore.getDireita(); // sem filho esquerdo: o direito assume o lugar
+		} else {
+			// dois filhos: o antecessor (maior chave da subárvore esquerda) substitui o nó
+			raizArvore.setEsquerda(removerNoAntecessor(raizArvore, raizArvore.getEsquerda()));
+		}
+		return raizArvore;
 	}
 
-	/** TODO
+	/**
 	 * Método recursivo responsável por localizar na árvore ou subárvore o antecessor do nó que deverá ser retirado.
 	 * O antecessor corresponde ao nó que armazena a maior chave dentre as chaves menores do que a chave
 	 * que deverá ser retirada. Depois de localizado, o antecessor substitui o nó que deverá ser retirado.
@@ -165,7 +210,16 @@ public class ABB<K, V> implements IMapeamento<K, V> {
 	 * @return a raiz atualizada da árvore ou subárvore após a remoção do antecessor.
 	 */
 	protected No<K, V> removerNoAntecessor(No<K, V> itemRetirar, No<K, V> raizArvore) {
-		return null;
+
+		if (raizArvore.getDireita() != null) {
+			// ainda há chaves maiores à direita: o antecessor está lá
+			raizArvore.setDireita(removerNoAntecessor(itemRetirar, raizArvore.getDireita()));
+			return raizArvore;
+		}
+		// raizArvore é o antecessor: copia seus dados para o nó a retirar e sai do lugar
+		itemRetirar.setChave(raizArvore.getChave());
+		itemRetirar.setItem(raizArvore.getItem());
+		return raizArvore.getEsquerda();
 	}
 	
 

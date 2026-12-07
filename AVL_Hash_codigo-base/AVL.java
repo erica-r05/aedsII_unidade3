@@ -1,4 +1,5 @@
 import java.util.Comparator;
+import java.util.NoSuchElementException;
 
 /**
  * Árvore binária de busca balanceada AVL. Herda da ABB a pesquisa, o percurso e
@@ -29,31 +30,48 @@ public class AVL<K, V> extends ABB<K, V> {
 		super(comparador);
 	}
 
-	static <K> void recortar(AVL<K, Produto> arvore, K inicio, K fim) {
+	/**
+	 * Retorna, em ordem crescente de chave, os itens cujas chaves estão entre inicio e fim
+	 * (inclusive). Só visita as subárvores que podem conter chaves do intervalo.
+	 *
+	 * @param inicio menor chave do intervalo.
+	 * @param fim    maior chave do intervalo.
+	 * @return lista com os itens do intervalo.
+	 * @throws IllegalArgumentException caso inicio seja maior que fim.
+	 */
+	public Lista<V> recortar(K inicio, K fim) {
+		iniciarMedicao();
 		try {
-			Lista<Produto> recorte = arvore.recortar(inicio, fim);
-			System.out.print(recorte);
-			System.out.println("Produtos encontrados: " + recorte.tamanho());
-		} catch (IllegalArgumentException excecao) {
-			System.out.println(excecao.getMessage());
+			if (comparar(inicio, fim) > 0) {
+				throw new IllegalArgumentException("A chave inicial não pode ser maior que a chave final.");
+			}
+			Lista<V> recorte = new Lista<>();
+			recortar(raiz, inicio, fim, recorte);
+			return recorte;
+		} finally {
+			finalizarMedicao();
 		}
-		System.out.println("Comparações: " + arvore.getComparacoes());
 	}
 
-	static void recortarPorNome() {
-		String inicio = lerTexto("Nome inicial: ");
-		String fim = lerTexto("Nome final: ");
-		recortar(produtosPorNome, inicio, fim);
-	}
+	private void recortar(No<K, V> raizArvore, K inicio, K fim, Lista<V> recorte) {
+		if (raizArvore == null) {
+			return;
+		}
+		int compInicio = comparar(inicio, raizArvore.getChave());
+		int compFim = comparar(fim, raizArvore.getChave());
 
-	static void recortarPorId() {
-		int inicio = lerInteiro("Id inicial: ");
-		int fim = lerInteiro("Id final: ");
-		recortar(produtosPorId, inicio, fim);
+		if (compInicio < 0) {
+			recortar(raizArvore.getEsquerda(), inicio, fim, recorte); // pode haver chaves do intervalo à esquerda
+		}
+		if (compInicio <= 0 && compFim >= 0) {
+			recorte.inserirFinal(raizArvore.getItem());
+		}
+		if (compFim > 0) {
+			recortar(raizArvore.getDireita(), inicio, fim, recorte); // pode haver chaves do intervalo à direita
+		}
 	}
 
 	/**
-	 * TODO
 	 * Retorna o item de menor chave maior ou igual à chave informada (função teto),
 	 * percorrendo um único caminho a partir da raiz.
 	 * 

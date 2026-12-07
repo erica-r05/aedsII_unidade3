@@ -121,6 +121,30 @@ public class App {
 		System.out.println("Produto removido: " + produto);
 	}
 
+	/** Recorta a árvore entre as chaves inicio e fim e exibe os produtos encontrados e as comparações. */
+	static <K> void recortar(AVL<K, Produto> arvore, K inicio, K fim) {
+		try {
+			Lista<Produto> recorte = arvore.recortar(inicio, fim);
+			System.out.print(recorte);
+			System.out.println("Produtos encontrados: " + recorte.tamanho());
+		} catch (IllegalArgumentException excecao) {
+			System.out.println(excecao.getMessage());
+		}
+		System.out.println("Comparações: " + arvore.getComparacoes());
+	}
+
+	static void recortarPorNome() {
+		String inicio = lerTexto("Nome inicial: ");
+		String fim = lerTexto("Nome final: ");
+		recortar(produtosPorNome, inicio, fim);
+	}
+
+	static void recortarPorId() {
+		int inicio = lerInteiro("Id inicial: ");
+		int fim = lerInteiro("Id final: ");
+		recortar(produtosPorId, inicio, fim);
+	}
+
 	static int menu() {
 		System.out.println("\nAEDs II COMÉRCIO DE COISINHAS");
 		System.out.println("=============================");
